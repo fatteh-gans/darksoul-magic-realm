@@ -43,3 +43,13 @@ This remains an early prototype: there is no full open world, enemy AI, collisio
 The arena now spawns five hostile fantasy creatures. Projectiles can hit them, reduce their health, and defeat them. Defeating a creature restores 10 mana. Enemies pursue the player and can reduce player HP at close range. A new wave appears after all current enemies are defeated.
 
 Elemental damage currently differs by selected element. This is a first combat pass; enemy animations, proper shield blocking, loot, and progression are still planned.
+
+## Boss and progression update
+
+- Every third wave now includes an ancient guardian boss with a larger model and a 420 HP health bar.
+- Bosses deal heavier contact damage and award 150 XP plus 30 mana when defeated.
+- Regular monsters award 25 XP and 10 mana.
+- Player level increases every 100 × current-level XP; leveling restores HP and mana.
+- Wave size increases gradually, up to nine regular enemies before boss encounters.
+
+This is still a prototype progression loop. Player data is not yet saved between sessions, and boss combat uses contact attacks rather than a full telegraphed ability set.
