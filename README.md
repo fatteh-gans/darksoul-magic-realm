@@ -37,3 +37,9 @@ Serve the repository over HTTPS (or localhost) and open the page. Camera access 
 ## Current limitations
 
 This remains an early prototype: there is no full open world, enemy AI, collision-based combat, character progression, multiplayer, or save system yet. Two-hand gesture recognition is experimental and may need calibration for different cameras and lighting.
+
+## Combat prototype update
+
+The arena now spawns five hostile fantasy creatures. Projectiles can hit them, reduce their health, and defeat them. Defeating a creature restores 10 mana. Enemies pursue the player and can reduce player HP at close range. A new wave appears after all current enemies are defeated.
+
+Elemental damage currently differs by selected element. This is a first combat pass; enemy animations, proper shield blocking, loot, and progression are still planned.
