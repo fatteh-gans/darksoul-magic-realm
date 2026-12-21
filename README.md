@@ -20,3 +20,20 @@ Deploy this repository to a static HTTPS host. Camera access requires HTTPS (or 
 
 ## Status
 Initial playable prototype. Advanced spell sequences, collision-based combat, world progression, and multiplayer are planned, not yet implemented.
+
+## Progress update
+
+The prototype now includes:
+- Three.js 3D arena and elemental projectile effects.
+- MediaPipe hand tracking with a separate gesture recognition module at `src/gesture-engine.js`.
+- One-hand gestures: open palm, fist, pointing, and peace sign.
+- Two-hand combinations: double open palm (domain aura), double fist (mana charging), and fist + point (charged spell).
+- Keyboard movement with WASD/arrow keys and on-screen touch movement controls for mobile.
+
+## Run it
+
+Serve the repository over HTTPS (or localhost) and open the page. Camera access requires browser permission and HTTPS. GitHub Pages can host the static prototype once Pages is enabled in repository settings.
+
+## Current limitations
+
+This remains an early prototype: there is no full open world, enemy AI, collision-based combat, character progression, multiplayer, or save system yet. Two-hand gesture recognition is experimental and may need calibration for different cameras and lighting.
