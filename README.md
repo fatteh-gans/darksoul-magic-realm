@@ -81,3 +81,14 @@ The project now adds an original interactive spell sandbox alongside the existin
 - The spellbook can be opened from the HUD.
 
 This is an original implementation inspired by the broad sandbox-magic concept, not a copy of Small Magic's assets or source. Current prop interactions are lightweight gameplay approximations, not a full rigid-body destruction or fluid/fire simulation. Hand tracking still uses the existing gesture recognizer and is not yet mapped to all seven sandbox spells.
+
+
+## Gesture-to-spell sandbox update
+
+- Pointing casts the currently selected sandbox spell.
+- Holding a fist begins a charge; switching from fist to point releases a stronger cast.
+- Peace sign cycles through the seven sandbox spells.
+- Two open palms activate the arcane domain aura.
+- Two fists channel mana.
+- Two peace signs trigger a stronger Cleave.
+- Mouse/touch taps raycast against visible practice props, so spells hit the object under the pointer; right-click is also supported on desktop.
