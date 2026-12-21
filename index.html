@@ -79,16 +79,18 @@ const guideHead=new THREE.Mesh(new THREE.SphereGeometry(.3,12,10),new THREE.Mesh
 guideBody.position.y=.8;guideHead.position.y=1.65;guide.add(guideBody,guideHead);guide.position.set(35,0,22);scene.add(guide);
 const shrine=new THREE.Mesh(new THREE.TorusKnotGeometry(1.2,.22,80,12),new THREE.MeshStandardMaterial({color:0xb887ff,emissive:0x7135b8,emissiveIntensity:1.4}));
 shrine.position.set(-24,2,-34);scene.add(shrine);
-let questStarted=false,questDone=false;
+let questStarted=false,questDone=false,shrineAwakened=false;
 function interactWorld(){
  const dist=avatar.position.distanceTo(guide.position);
  if(dist<7){
   if(!questStarted){questStarted=true;statusEl.textContent='GUIDE: Find the glowing shrine beyond the river, then return here.'}
-  else if(!questDone&&avatar.position.distanceTo(shrine.position)<7){questDone=true;mana=100;manaEl.textContent='100';awardXp(100);statusEl.textContent='QUEST COMPLETE: Shrine awakened · 100 XP'}
+  else if(!questDone&&shrineAwakened){questDone=true;mana=100;manaEl.textContent='100';awardXp(100);statusEl.textContent='QUEST COMPLETE: Shrine awakened · 100 XP';saveProgress()}
   else if(questDone){statusEl.textContent='GUIDE: The shrine is awake. Experiment with your spells.'}
-  else statusEl.textContent='GUIDE: The shrine is marked by a violet glow to the west.';
+  else statusEl.textContent='GUIDE: Travel west to the violet shrine, interact with it, then return here.';
  }else if(avatar.position.distanceTo(shrine.position)<7){
-  shrine.rotation.y+=1.2;statusEl.textContent='ANCIENT SHRINE: Return to the village guide.';
+  if(questStarted&&!questDone){shrineAwakened=true;shrine.rotation.y+=1.2;statusEl.textContent='ANCIENT SHRINE AWAKENED: Return to the village guide.'}
+  else if(!questStarted){statusEl.textContent='ANCIENT SHRINE: Find the village guide to learn its purpose.'}
+  else statusEl.textContent='ANCIENT SHRINE: Its power is already awake.';
  }else statusEl.textContent='Nothing nearby to interact with. Find the village guide or the violet shrine.';
 }
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e'&&started)interactWorld()});
@@ -180,10 +182,17 @@ function castAtScreen(x,y,power=1){
  const ndc=new THREE.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1);
  sandboxRaycaster.setFromCamera(ndc,camera);
  const liveProps=props.filter(p=>!p.userData.dead);
+ const enemyMeshes=enemies.filter(e=>!e.userData.dead);
+ const enemyHit=sandboxRaycaster.intersectObjects(enemyMeshes,true)[0];
+ if(enemyHit){
+  let node=enemyHit.object;
+  while(node&& !enemies.includes(node))node=node.parent;
+  if(node){damageEnemy(node,32*power);statusEl.textContent='HIT · '+(node.userData.boss?'ANCIENT GUARDIAN':'MONSTER');return}
+ }
  const hit=sandboxRaycaster.intersectObjects(liveProps,false)[0];
  if(hit){applySandboxSpell(hit.object,sandboxSpells[sandboxSpell],power);return}
  const dir=sandboxRaycaster.ray.direction.clone();
- castSandbox(sandboxSpells[sandboxSpell],power);
+ cast(dir,power);
 }
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;if(e.button===2){e.preventDefault();castAtScreen(e.clientX,e.clientY,1.35);return}castAtScreen(e.clientX,e.clientY,1)});
