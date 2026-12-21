@@ -69,3 +69,15 @@ The former circular arena has been replaced with a 520 × 520 procedural landsca
 - Player movement bounds expanded to cover the world.
 
 The map is generated in the browser with Three.js primitives; no external map assets are required. This is an early open-world layout, not yet a streamed world with interiors, quests, or region transitions.
+
+## Small Magic-inspired sandbox pass
+
+The project now adds an original interactive spell sandbox alongside the existing exploration prototype:
+- Spellbook selector: Fire, Frost, Wind, Growth, Gravity, Time, and Cleave.
+- Interactive wooden and stone practice props around the starting clearing.
+- Fire damages and visually chars props; Frost freezes them; Wind pushes them; Gravity pulls them; Time toggles a pause state; Cleave damages nearby props; Growth creates a temporary plant effect.
+- Hold Space to charge a sandbox spell, then release to cast with increased power.
+- Right-click casts the selected sandbox spell on desktop.
+- The spellbook can be opened from the HUD.
+
+This is an original implementation inspired by the broad sandbox-magic concept, not a copy of Small Magic's assets or source. Current prop interactions are lightweight gameplay approximations, not a full rigid-body destruction or fluid/fire simulation. Hand tracking still uses the existing gesture recognizer and is not yet mapped to all seven sandbox spells.
