@@ -104,3 +104,13 @@ This is an original implementation inspired by the broad sandbox-magic concept, 
 - Spawned a small practice enemy group so the combat HUD has actual targets.
 
 Controls: WASD / arrow keys or touch pad to move, tap CAST or the world to use the selected sandbox spell, open Spellbook to select a spell, and press E near the guide/shrine to interact. Webcam hand tracking remains optional.
+
+## Maximum gameplay pass (December 2026)
+
+- Elemental spells now apply distinct status effects to enemies: Fire damage-over-time, Frost slow, Wind knockback, Gravity pull, Time freeze, Cleave burst damage, and Growth minor player healing.
+- Spellbook targeting now uses the selected sandbox spell against enemies hit by the pointer ray.
+- Quest progress (guide conversation, shrine awakening, completion) is stored with level, XP, wave, and kills in local browser storage.
+- The starter quest can now be resumed after reloading the page.
+- Existing desktop keyboard, mobile movement pad, tap casting, spellbook and optional webcam gesture controls remain available.
+
+This remains a browser prototype using procedural geometry and lightweight status-effect approximations. It does not yet include network multiplayer, skeletal character animation, fully simulated fluids/fire propagation, destructible building meshes, or a complete hand-gesture animation rig.
