@@ -53,3 +53,7 @@ Elemental damage currently differs by selected element. This is a first combat p
 - Wave size increases gradually, up to nine regular enemies before boss encounters.
 
 This is still a prototype progression loop. Player data is not yet saved between sessions, and boss combat uses contact attacks rather than a full telegraphed ability set.
+
+## Local progression saves
+
+The browser now stores player level, current XP, wave number, and total monster defeats in localStorage. Progress reloads automatically on the same browser and device. This is a local save only; it does not sync across devices or accounts. Clearing browser site data will erase it.
