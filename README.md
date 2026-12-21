@@ -92,3 +92,15 @@ This is an original implementation inspired by the broad sandbox-magic concept, 
 - Two fists channel mana.
 - Two peace signs trigger a stronger Cleave.
 - Mouse/touch taps raycast against visible practice props, so spells hit the object under the pointer; right-click is also supported on desktop.
+
+## Expanded sandbox and world interaction pass
+
+- Fixed literal escaped newline characters in the browser script that could prevent JavaScript parsing.
+- Added a visible selected-spell indicator and a dedicated CAST button for touch screens.
+- Improved frost duration and fire damage-over-time on practice props.
+- Made spell-effect cleanup use frame delta time.
+- Added a small village hub with six simple houses, a guide NPC, and a glowing ancient shrine.
+- Added a starter exploration quest: speak to the guide with E, visit the shrine, then return to the guide to complete it and earn XP.
+- Spawned a small practice enemy group so the combat HUD has actual targets.
+
+Controls: WASD / arrow keys or touch pad to move, tap CAST or the world to use the selected sandbox spell, open Spellbook to select a spell, and press E near the guide/shrine to interact. Webcam hand tracking remains optional.
