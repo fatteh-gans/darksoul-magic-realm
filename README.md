@@ -57,3 +57,15 @@ This is still a prototype progression loop. Player data is not yet saved between
 ## Local progression saves
 
 The browser now stores player level, current XP, wave number, and total monster defeats in localStorage. Progress reloads automatically on the same browser and device. This is a local save only; it does not sync across devices or accounts. Clearing browser site data will erase it.
+
+## Open world map update
+
+The former circular arena has been replaced with a 520 × 520 procedural landscape:
+- Rolling green terrain with distant atmospheric fog.
+- Hundreds of stylized forest trees.
+- A winding river and a traversable dirt road.
+- An ancient castle landmark in the eastern highlands.
+- Scattered magical crystal formations.
+- Player movement bounds expanded to cover the world.
+
+The map is generated in the browser with Three.js primitives; no external map assets are required. This is an early open-world layout, not yet a streamed world with interiors, quests, or region transitions.
