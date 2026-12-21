@@ -22,6 +22,7 @@
 <div id="overlay"><div class="card"><h1>DARKSOUL<br>MAGIC REALM</h1><p>Explore a mystical 3D arena and cast elemental magic. This is the first playable prototype.</p><button class="btn" id="startBtn">ENTER REALM</button><p class="hint">Best experienced in landscape mode. Allow camera access only when enabling hand tracking.</p></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { analyzeHands } from './src/gesture-engine.js';
 const mount=document.querySelector('#game'),statusEl=document.querySelector('#status'),manaEl=document.querySelector('#mana'),fpsEl=document.querySelector('#fps'),elementEl=document.querySelector('#element');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x080611);scene.fog=new THREE.FogExp2(0x10091f,.025);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,180);camera.position.set(0,5,13);camera.lookAt(0,1,0);
@@ -46,7 +47,33 @@ document.querySelector('#cameraBtn').onclick=async()=>{try{const video=document.
 let handLandmarker=null;
 async function loadHands(){const vision=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');const fileset=await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');handLandmarker=await vision.HandLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:2});}
 let lastVideoTime=-1,lastGestureCast=0;
-function trackHands(){const video=document.querySelector('#camera');if(!handLandmarker||video.readyState<2||video.currentTime===lastVideoTime)return;lastVideoTime=video.currentTime;const result=handLandmarker.detectForVideo(video,performance.now());if(!result.landmarks?.length)return;const lm=result.landmarks[0];const wrist=lm[0],index=lm[8],middle=lm[12],ring=lm[16],pinky=lm[20];const tips=[index,middle,ring,pinky],bases=[lm[5],lm[9],lm[13],lm[17]];const extended=tips.map((p,i)=>Math.hypot(p.x-wrist.x,p.y-wrist.y)>Math.hypot(bases[i].x-wrist.x,bases[i].y-wrist.y)*1.22);const open=extended.filter(Boolean).length>=4;const fist=extended.filter(Boolean).length<=1;const point=extended[0]&&!extended[1]&&!extended[2]&&!extended[3];const now=performance.now();if(open){gesture='open palm';statusEl.textContent='Gesture: Open palm · Shield aura';aura.material.opacity=.3}else if(fist){gesture='fist';statusEl.textContent='Gesture: Fist · Charging mana';mana=Math.min(100,mana+.12);manaEl.textContent=Math.round(mana);aura.material.opacity=.25}else if(point){gesture='point';statusEl.textContent='Gesture: Point · Lightning cast';aura.material.opacity=.12;if(now-lastGestureCast>900){const dir=new THREE.Vector3((.5-index.x)*1.5,(.5-index.y)*1.5,-1);cast(dir,1);lastGestureCast=now}}else{gesture='tracking';aura.material.opacity=.12}avatar.rotation.y=(.5-wrist.x)*1.5}
+function trackHands(){
+ const video=document.querySelector('#camera');
+ if(!handLandmarker||video.readyState<2||video.currentTime===lastVideoTime)return;
+ lastVideoTime=video.currentTime;
+ const result=handLandmarker.detectForVideo(video,performance.now());
+ const data=analyzeHands(result.landmarks||[]);
+ if(!data.hands.length)return;
+ const now=performance.now(),primary=data.hands[0],index=primary.index;
+ if(data.combo==="double-open"){
+   gesture="domain";statusEl.textContent="TWO-HAND COMBO: DOMAIN AURA";aura.material.opacity=.48;
+ }else if(data.combo==="charge-release"){
+   gesture="charged cast";statusEl.textContent="TWO-HAND COMBO: CHARGED SPELL";aura.material.opacity=.34;
+   if(now-lastGestureCast>1300&&mana>=24){element=(element+1)%4;elementEl.textContent=elementNames[element];cast(new THREE.Vector3((.5-index.x)*1.5,(.5-index.y)*1.5,-1),1.8);lastGestureCast=now}
+ }else if(data.combo==="double-fist"){
+   gesture="double charge";statusEl.textContent="TWO-HAND COMBO: MANA CHARGE";mana=Math.min(100,mana+.32);manaEl.textContent=Math.round(mana);
+ }else if(primary.gesture==="open"){
+   gesture="open palm";statusEl.textContent="Gesture: Open palm · Aura stance";aura.material.opacity=.3;
+ }else if(primary.gesture==="fist"){
+   gesture="fist";statusEl.textContent="Gesture: Fist · Charging mana";mana=Math.min(100,mana+.16);manaEl.textContent=Math.round(mana);aura.material.opacity=.25;
+ }else if(primary.gesture==="point"){
+   gesture="point";statusEl.textContent="Gesture: Point · Spell cast";aura.material.opacity=.12;
+   if(now-lastGestureCast>900){cast(new THREE.Vector3((.5-index.x)*1.5,(.5-index.y)*1.5,-1),1);lastGestureCast=now}
+ }else if(primary.gesture==="peace"){
+   gesture="peace";statusEl.textContent="Gesture: Peace · Element focus";aura.material.opacity=.2;
+ }else{gesture="tracking";statusEl.textContent="Hand tracking · Show a gesture";aura.material.opacity=.12}
+ avatar.rotation.y=(.5-primary.wrist.x)*1.5;
+}
 function animate(){requestAnimationFrame(animate);const t=performance.now()*.001;avatar.position.y=Math.sin(t*2)*.06;aura.rotation.y+=.012;aura.scale.setScalar(1+Math.sin(t*3)*.05);for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.position.add(p.userData.velocity);p.userData.life--;if(Math.random()>.45)spawnParticle(p.position,p.userData.color);if(p.userData.life<=0){scene.remove(p);projectiles.splice(i,1)}}for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.position.add(p.userData.v);p.userData.life--;p.scale.multiplyScalar(.97);if(p.userData.life<=0){scene.remove(p);particles.splice(i,1)}}if(handMode)trackHands();frameCount++;if(performance.now()-lastFps>1000){fpsEl.textContent=frameCount;frameCount=0;lastFps=performance.now()}renderer.render(scene,camera)}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);animate();
 </script>
