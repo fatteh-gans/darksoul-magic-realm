@@ -13,10 +13,10 @@
 <div id="game"></div>
 <div id="hud">
  <div class="brand">DARKSOUL <span style="color:#b987ff">MAGIC REALM</span><div class="sub">HAND-POWERED FANTASY SANDBOX</div></div>
- <div class="panel stats">MANA <span id="mana">100</span>%<br>HP <span id="playerHp">100</span>%<br>ELEMENT <span id="element">FIRE</span><br>LEVEL <span id="level">1</span> · XP <span id="xp">0</span><br>WAVE <span id="wave">1</span><br>MONSTERS <span id="enemyCount">5</span><br>FPS <span id="fps">--</span></div>
+ <div class="panel stats">MANA <span id="mana">100</span>%<br>HP <span id="playerHp">100</span>%<br>SPELL <span id="selectedSpell">FIRE</span><br>ELEMENT <span id="element">FIRE</span><br>LEVEL <span id="level">1</span> · XP <span id="xp">0</span><br>WAVE <span id="wave">1</span><br>MONSTERS <span id="enemyCount">5</span><br>FPS <span id="fps">--</span></div>
  <div class="panel controls"><b>GESTURE CONTROLS</b><br>✋ Open palm: magic shield<br>✊ Fist: charge energy<br>☝️ Point: lightning bolt<br>👉 Move hand: aim spell<br><span class="hint">Camera controls require HTTPS and permission.</span></div>
  <div class="panel status" id="status">Mode: Touch / Mouse<br>Click the world to cast magic.</div>
- <div class="actions"><button class="btn" id="cameraBtn">Enable Hand Tracking</button><button class="btn" id="spellBtn">Change Element</button><button class="btn" id="bookBtn">Spellbook</button></div>
+ <div class="actions"><button class="btn" id="cameraBtn">Enable Hand Tracking</button><button class="btn" id="spellBtn">Change Element</button><button class="btn" id="bookBtn">Spellbook</button><button class="btn" id="castBtn">CAST</button></div>
 </div>
 <div id="movePad" aria-label="Movement controls"><span></span><button data-move="forward">▲</button><span></span><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div>
 <div id="spellbook"><b>GRIMOIRE · SANDBOX SPELLS</b><p>Fire: burn target · Frost: freeze target · Wind: push props · Growth: create plants · Gravity: pull props · Time: pause props · Cleave: radial energy slash.</p><div id="spellChoices"></div></div>
@@ -65,7 +65,8 @@ const ringMat=new THREE.MeshBasicMaterial({color:0x9b55ff,transparent:true,opaci
 for(let r=1;r<=3;r++){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5+r*.8,.018,8,100),ringMat);ring.rotation.x=Math.PI/2;ring.position.y=.01+r*.006;scene.add(ring)}
 
 const avatar=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,5,12),new THREE.MeshStandardMaterial({color:0x26153e,emissive:0x38105c,emissiveIntensity:.6}));body.position.y=1;body.castShadow=true;avatar.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,20,16),new THREE.MeshStandardMaterial({color:0xd9c5ef,emissive:0x5d2a8c,emissiveIntensity:.25}));head.position.y=1.85;avatar.add(head);const aura=new THREE.Mesh(new THREE.SphereGeometry(.9,24,16),new THREE.MeshBasicMaterial({color:0x8c38ff,transparent:true,opacity:.12,wireframe:true}));aura.position.y=1;avatar.add(aura);scene.add(avatar);
-let mana=100,element=0,spellColors=[0xff542e,0x65dfff,0x9a5bff,0xf4f0ff],elementNames=['FIRE','ICE','DARK','LIGHTNING'],lastCast=0,handMode=false,gesture='none',frameCount=0,lastFps=performance.now();\nconst sandboxSpells=['FIRE','FROST','WIND','GROWTH','GRAVITY','TIME','CLEAVE'];let sandboxSpell=0,chargeStart=0,charging=false;const props=[],spellEffects=[];
+let mana=100,element=0,spellColors=[0xff542e,0x65dfff,0x9a5bff,0xf4f0ff],elementNames=['FIRE','ICE','DARK','LIGHTNING'],lastCast=0,handMode=false,gesture='none',frameCount=0,lastFps=performance.now();
+const sandboxSpells=['FIRE','FROST','WIND','GROWTH','GRAVITY','TIME','CLEAVE'];let sandboxSpell=0,chargeStart=0,charging=false;const props=[],spellEffects=[];const selectedSpellEl=document.querySelector('#selectedSpell');
 const projectiles=[],particles=[],enemies=[];
 let playerHp=100,enemyKills=0,playerLevel=1,playerXp=0,currentWave=1,waveTransition=false;
 const SAVE_KEY='darksoul-magic-realm-save-v1';
@@ -122,13 +123,13 @@ function applySandboxSpell(target,spell,power=1){
  if(!target?.userData||target.userData.dead)return;
  const d=target.userData;
  if(spell==='FIRE'){d.burn=performance.now()+3500;target.material= new THREE.MeshStandardMaterial({color:0xff6b2e,emissive:0xb52a08,emissiveIntensity:1.2});d.hp-=45*power}
- if(spell==='FROST'){d.frozen=true;target.material=propMats.ice;d.velocity.set(0,0,0)}
+ if(spell==='FROST'){d.frozen=true;d.freezeUntil=performance.now()+6000;target.material=propMats.ice;d.velocity.set(0,0,0)}
  if(spell==='WIND'){const away=target.position.clone().sub(avatar.position).setY(0).normalize();d.velocity.add(away.multiplyScalar(8*power));d.hp-=8}
  if(spell==='GRAVITY'){const toward=avatar.position.clone().sub(target.position).normalize();d.velocity.add(toward.multiplyScalar(7*power))}
  if(spell==='TIME'){d.paused=!d.paused;target.material=d.paused?new THREE.MeshStandardMaterial({color:0xbba6ff,emissive:0x6544bb,emissiveIntensity:.8}):propMats[d.kind]||propMats.wood}
  if(spell==='CLEAVE'){d.hp-=100*power;target.scale.multiplyScalar(.82)}
  if(spell==='GROWTH'){
-  const sprout=new THREE.Group(),stem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,1.7,7),propMats.plant),leaf=new THREE.Mesh(new THREE.SphereGeometry(.55,8,7),propMats.plant);stem.position.y=.85;leaf.position.y=1.8;sprout.add(stem,leaf);sprout.position.set(target.position.x,0,target.position.z);scene.add(sprout);spellEffects.push({object:sprout,life:1200});
+  const sprout=new THREE.Group(),stem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,1.7,7),propMats.plant),leaf=new THREE.Mesh(new THREE.SphereGeometry(.55,8,7),propMats.plant);stem.position.y=.85;leaf.position.y=1.8;sprout.add(stem,leaf);sprout.position.set(target.position.x,0,target.position.z);scene.add(sprout);spellEffects.push({object:sprout,life:6000});
  }
  if(d.hp<=0){d.dead=true;scene.remove(target);statusEl.textContent='Sandbox object destroyed by '+spell}
  else statusEl.textContent=spell+' affected '+d.kind+' object';
@@ -143,7 +144,7 @@ function castSandbox(spell,power=1){
 }
 document.querySelector('#bookBtn').onclick=()=>{const book=document.querySelector('#spellbook');book.style.display=book.style.display==='block'?'none':'block'};
 const choices=document.querySelector('#spellChoices');
-sandboxSpells.forEach((spell,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=spell;b.onclick=()=>{sandboxSpell=i;statusEl.textContent='Selected sandbox spell: '+spell;document.querySelector('#spellbook').style.display='none'};choices.appendChild(b)});
+sandboxSpells.forEach((spell,i)=>{const b=document.createElement('button');b.className='btn';b.textContent=spell;b.onclick=()=>{sandboxSpell=i;selectedSpellEl.textContent=spell;statusEl.textContent='Selected sandbox spell: '+spell;document.querySelector('#spellbook').style.display='none'};choices.appendChild(b)});
 function cast(direction=new THREE.Vector3(0,0,-1),power=1){if(mana<12||performance.now()-lastCast<450)return;mana=Math.max(0,mana-12*power);lastCast=performance.now();manaEl.textContent=Math.round(mana);saveProgress();const color=spellColors[element];const geo=new THREE.SphereGeometry(.22*power,18,14),mat=new THREE.MeshBasicMaterial({color});const orb=new THREE.Mesh(geo,mat);orb.position.set(avatar.position.x,1.5,avatar.position.z);orb.userData={velocity:direction.clone().normalize().multiplyScalar(.32),life:100,color,power,damage:element===0?28:element===1?22:element===2?34:25};scene.add(orb);projectiles.push(orb);const glow=new THREE.PointLight(color,3,5);orb.add(glow);for(let i=0;i<12;i++)spawnParticle(orb.position,color)}
 function spawnParticle(pos,color){const p=new THREE.Mesh(new THREE.SphereGeometry(.045,6,6),new THREE.MeshBasicMaterial({color,transparent:true}));p.position.copy(pos);p.userData={v:new THREE.Vector3((Math.random()-.5)*.16,Math.random()*.13,(Math.random()-.5)*.16),life:35};scene.add(p);particles.push(p)}
 const sandboxRaycaster=new THREE.Raycaster();
@@ -159,9 +160,11 @@ function castAtScreen(x,y,power=1){
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;if(e.button===2){e.preventDefault();castAtScreen(e.clientX,e.clientY,1.35);return}castAtScreen(e.clientX,e.clientY,1)});
 document.querySelector('#spellBtn').onclick=()=>{element=(element+1)%4;elementEl.textContent=elementNames[element]};
+document.querySelector('#castBtn').onclick=()=>castSandbox(sandboxSpells[sandboxSpell],1.25);
 const pressed=new Set();
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){pressed.add(k);e.preventDefault()}});
-addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()));\naddEventListener('keydown',e=>{if(e.key===' '&&!charging){charging=true;chargeStart=performance.now()}});addEventListener('keyup',e=>{if(e.key===' '&&charging){charging=false;const power=Math.min(2.5,1+(performance.now()-chargeStart)/1200);castSandbox(sandboxSpells[sandboxSpell],power)}});
+addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()));
+addEventListener('keydown',e=>{if(e.key===' '&&!charging){charging=true;chargeStart=performance.now()}});addEventListener('keyup',e=>{if(e.key===' '&&charging){charging=false;const power=Math.min(2.5,1+(performance.now()-chargeStart)/1200);castSandbox(sandboxSpells[sandboxSpell],power)}});
 document.querySelectorAll('#movePad button').forEach(btn=>{
  const keyMap={forward:'w',back:'s',left:'a',right:'d'},key=keyMap[btn.dataset.move];
  const down=e=>{e.preventDefault();pressed.add(key)},up=e=>{e.preventDefault();pressed.delete(key)};
@@ -185,6 +188,7 @@ function updateMovement(dt){
  if(pressed.has('d')||pressed.has('arrowright'))x+=1;
  if(x||z){const len=Math.hypot(x,z);avatar.position.x+=x/len*speed;avatar.position.z+=z/len*speed;avatar.position.x=THREE.MathUtils.clamp(avatar.position.x,-245,245);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z,-245,245);camera.position.x=avatar.position.x;camera.position.z=avatar.position.z+13;camera.lookAt(avatar.position.x,1,avatar.position.z)}
 }
+for(let i=0;i<5;i++){const a=i/5*Math.PI*2;spawnEnemy(Math.cos(a)*24,Math.sin(a)*24)}
 let lastFrame=performance.now();
 let started=false;document.querySelector('#startBtn').onclick=()=>{started=true;document.querySelector('#overlay').style.display='none'};
 document.querySelector('#cameraBtn').onclick=async()=>{try{const video=document.querySelector('#camera');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});video.srcObject=stream;await video.play();video.style.display='block';await loadHands();handMode=true;statusEl.textContent='Hand tracking active. Show your hand to the camera.';document.querySelector('#cameraBtn').textContent='Hand Tracking Active'}catch(e){statusEl.textContent='Camera unavailable: '+e.message}};
@@ -197,7 +201,7 @@ function trackHands(){
  lastVideoTime=video.currentTime;
  const result=handLandmarker.detectForVideo(video,performance.now());
  const data=analyzeHands(result.landmarks||[]);
- if(!data.hands.length){wasFist=false;return}
+ if(!data.hands.length){wasFist=false;aura.material.opacity=.12;return}
  const now=performance.now(),primary=data.hands[0],index=primary.index;
  const aim=new THREE.Vector3((.5-index.x)*2.2,(.5-index.y)*1.6,-1).normalize();
  if(data.combo==="double-open"){
@@ -216,7 +220,7 @@ function trackHands(){
    gesture="charging";if(!wasFist)gestureChargeAt=now;const held=Math.min(2.5,1+(now-gestureChargeAt)/1400);statusEl.textContent="FIST · CHARGING "+Math.round(held*40)+"%";mana=Math.min(100,mana+.08);manaEl.textContent=Math.round(mana);aura.material.opacity=.2+held*.08;
  }else if(primary.gesture==="point"){
    gesture="point";statusEl.textContent="POINT · "+sandboxSpells[sandboxSpell]+" READY";aura.material.opacity=.12;
-   if(now-lastGestureCast>950){castSandbox(sandboxSpells[sandboxSpell],wasFist?Math.min(2.5,1+(now-gestureChargeAt)/1400):1);lastGestureCast=now}
+   if(now-lastGestureCast>950){castAtScreen(index.x*innerWidth,index.y*innerHeight,wasFist?Math.min(2.5,1+(now-gestureChargeAt)/1400):1);lastGestureCast=now}
  }else if(primary.gesture==="peace"){
    gesture="peace";statusEl.textContent="PEACE · CHANGE SPELL";
    if(now-lastPeaceAt>900){sandboxSpell=(sandboxSpell+1)%sandboxSpells.length;statusEl.textContent="SELECTED · "+sandboxSpells[sandboxSpell];lastPeaceAt=now}
@@ -227,8 +231,8 @@ function trackHands(){
 }
 function animate(){requestAnimationFrame(animate);const now=performance.now(),dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;updateMovement(dt);updateEnemies(dt);const t=now*.001;avatar.position.y=Math.sin(t*2)*.06;aura.rotation.y+=.012;aura.scale.setScalar(1+Math.sin(t*3)*.05);for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.position.add(p.userData.velocity);p.userData.life--;if(Math.random()>.45)spawnParticle(p.position,p.userData.color);let hit=false;
  for(const enemy of enemies){if(enemy.userData.dead)continue;if(p.position.distanceTo(new THREE.Vector3(enemy.position.x,enemy.userData.boss?1.45:.85,enemy.position.z))<(enemy.userData.boss?1.7:.9)){damageEnemy(enemy,p.userData.damage*p.userData.power);hit=true;break}}
- if(p.userData.life<=0||hit){scene.remove(p);projectiles.splice(i,1)}}for(const prop of props){const d=prop.userData;if(d.dead)continue;if(!d.paused&&!d.frozen){prop.position.add(d.velocity.clone().multiplyScalar(dt));d.velocity.multiplyScalar(.94);if(prop.position.y>d.baseY){prop.position.y=Math.max(d.baseY,prop.position.y-.12);}if(prop.position.y<d.baseY){prop.position.y=Math.min(d.baseY,prop.position.y+.08);}}if(d.burn&&d.burn>now&&Math.random()>.7)spawnParticle(prop.position,0xff632b);if(d.frozen&&Math.random()>.94)spawnParticle(prop.position,0x8deaff)}
-for(let i=spellEffects.length-1;i>=0;i--){spellEffects[i].life--;if(spellEffects[i].life<=0){scene.remove(spellEffects[i].object);spellEffects.splice(i,1)}}
+ if(p.userData.life<=0||hit){scene.remove(p);projectiles.splice(i,1)}}for(const prop of props){const d=prop.userData;if(d.dead)continue;if(!d.paused&&!d.frozen){prop.position.add(d.velocity.clone().multiplyScalar(dt));d.velocity.multiplyScalar(.94);if(prop.position.y>d.baseY){prop.position.y=Math.max(d.baseY,prop.position.y-.12);}if(prop.position.y<d.baseY){prop.position.y=Math.min(d.baseY,prop.position.y+.08);}}if(d.burn&&d.burn>now&&Math.random()>.7)spawnParticle(prop.position,0xff632b);if(d.frozen&&Math.random()>.94)spawnParticle(prop.position,0x8deaff);if(d.burn&&d.burn>now&&Math.random()>.94){d.hp-=.12;if(d.hp<=0&&!d.dead){d.dead=true;scene.remove(prop);statusEl.textContent='Object burned away'}}if(d.frozen&&d.freezeUntil&&now>d.freezeUntil){d.frozen=false;prop.material=propMats[d.kind]||propMats.wood;d.freezeUntil=0}}
+for(let i=spellEffects.length-1;i>=0;i--){spellEffects[i].life-=dt*1000;if(spellEffects[i].life<=0){scene.remove(spellEffects[i].object);spellEffects.splice(i,1)}}
 for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.position.add(p.userData.v);p.userData.life--;p.scale.multiplyScalar(.97);if(p.userData.life<=0){scene.remove(p);particles.splice(i,1)}}if(handMode)trackHands();frameCount++;if(performance.now()-lastFps>1000){fpsEl.textContent=frameCount;frameCount=0;lastFps=performance.now()}renderer.render(scene,camera)}
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);animate();
 </script>
