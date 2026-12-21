@@ -83,12 +83,12 @@ let questStarted=false,questDone=false,shrineAwakened=false;
 function interactWorld(){
  const dist=avatar.position.distanceTo(guide.position);
  if(dist<7){
-  if(!questStarted){questStarted=true;statusEl.textContent='GUIDE: Find the glowing shrine beyond the river, then return here.'}
+  if(!questStarted){questStarted=true;statusEl.textContent='GUIDE: Find the glowing shrine beyond the river, then return here.';saveProgress()}
   else if(!questDone&&shrineAwakened){questDone=true;mana=100;manaEl.textContent='100';awardXp(100);statusEl.textContent='QUEST COMPLETE: Shrine awakened · 100 XP';saveProgress()}
   else if(questDone){statusEl.textContent='GUIDE: The shrine is awake. Experiment with your spells.'}
   else statusEl.textContent='GUIDE: Travel west to the violet shrine, interact with it, then return here.';
  }else if(avatar.position.distanceTo(shrine.position)<7){
-  if(questStarted&&!questDone){shrineAwakened=true;shrine.rotation.y+=1.2;statusEl.textContent='ANCIENT SHRINE AWAKENED: Return to the village guide.'}
+  if(questStarted&&!questDone){shrineAwakened=true;shrine.rotation.y+=1.2;statusEl.textContent='ANCIENT SHRINE AWAKENED: Return to the village guide.';saveProgress()}
   else if(!questStarted){statusEl.textContent='ANCIENT SHRINE: Find the village guide to learn its purpose.'}
   else statusEl.textContent='ANCIENT SHRINE: Its power is already awake.';
  }else statusEl.textContent='Nothing nearby to interact with. Find the village guide or the violet shrine.';
@@ -103,12 +103,12 @@ const SAVE_KEY='darksoul-magic-realm-save-v1';
 function loadProgress(){
  try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!saved||saved.version!==1)return;
   playerLevel=Math.max(1,Math.min(100,Number(saved.level)||1));playerXp=Math.max(0,Number(saved.xp)||0);
-  currentWave=Math.max(1,Math.min(100,Number(saved.wave)||1));enemyKills=Math.max(0,Number(saved.kills)||0);
+  currentWave=Math.max(1,Math.min(100,Number(saved.wave)||1));enemyKills=Math.max(0,Number(saved.kills)||0);questStarted=!!saved.questStarted;shrineAwakened=!!saved.shrineAwakened;questDone=!!saved.questDone;
   document.querySelector('#level').textContent=playerLevel;document.querySelector('#xp').textContent=playerXp;saveProgress();document.querySelector('#wave').textContent=currentWave;
  }catch(e){console.warn('Save data could not be loaded',e)}
 }
 function saveProgress(){
- try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,level:playerLevel,xp:playerXp,wave:currentWave,kills:enemyKills,savedAt:Date.now()}))}
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,level:playerLevel,xp:playerXp,wave:currentWave,kills:enemyKills,questStarted,shrineAwakened,questDone,savedAt:Date.now()}))}
  catch(e){console.warn('Save data could not be stored',e)}
 }
 loadProgress();
@@ -136,6 +136,18 @@ function awardXp(amount){
  playerXp+=amount;
  while(playerXp>=playerLevel*100){playerXp-=playerLevel*100;playerLevel++;mana=100;playerHp=100;document.querySelector('#level').textContent=playerLevel;document.querySelector('#playerHp').textContent=playerHp;manaEl.textContent=mana;statusEl.textContent='LEVEL UP! You reached level '+playerLevel}
  document.querySelector('#xp').textContent=playerXp;
+}
+function applySpellToEnemy(enemy,spell,power=1){
+ const d=enemy.userData;if(d.dead)return;
+ const strength=power*(d.boss?.72:1);
+ const base={FIRE:34,FROST:24,WIND:18,GROWTH:12,GRAVITY:28,TIME:16,CLEAVE:48}[spell]||25;
+ damageEnemy(enemy,base*strength);
+ if(spell==='FROST')d.slowUntil=performance.now()+2600;
+ if(spell==='TIME')d.freezeUntil=performance.now()+1700;
+ if(spell==='WIND'){const away=enemy.position.clone().sub(avatar.position).setY(0).normalize();d.knockback=away.multiplyScalar(4*power)}
+ if(spell==='GRAVITY'){const toward=avatar.position.clone().sub(enemy.position).setY(0).normalize();d.knockback=toward.multiplyScalar(3*power)}
+ if(spell==='FIRE')d.burnUntil=performance.now()+2200;
+ if(spell==='GROWTH'){playerHp=Math.min(100,playerHp+4);document.querySelector('#playerHp').textContent=playerHp}
 }
 function damageEnemy(enemy,amount){
  const d=enemy.userData;if(d.dead)return;d.hp=Math.max(0,d.hp-amount);
@@ -165,7 +177,7 @@ function applySandboxSpell(target,spell,power=1){
  else statusEl.textContent=spell+' affected '+d.kind+' object';
 }
 function castSandbox(spell,power=1){
- if(mana<8)return;mana=Math.max(0,mana-8*power);manaEl.textContent=Math.round(mana);
+ if(mana<8)return;mana=Math.max(0,mana-8*power);manaEl.textContent=Math.round(mana);saveProgress();
  const nearby=props.filter(p=>!p.userData.dead&&p.position.distanceTo(avatar.position)<18).sort((a,b)=>a.position.distanceTo(avatar.position)-b.position.distanceTo(avatar.position));
  if(spell==='CLEAVE'){for(const p of nearby.filter(p=>p.position.distanceTo(avatar.position)<7))applySandboxSpell(p,spell,power);return}
  if(spell==='GROWTH'){const p=nearby[0];if(p)applySandboxSpell(p,spell,power);return}
@@ -187,7 +199,7 @@ function castAtScreen(x,y,power=1){
  if(enemyHit){
   let node=enemyHit.object;
   while(node&& !enemies.includes(node))node=node.parent;
-  if(node){damageEnemy(node,32*power);statusEl.textContent='HIT · '+(node.userData.boss?'ANCIENT GUARDIAN':'MONSTER');return}
+  if(node){applySpellToEnemy(node,sandboxSpells[sandboxSpell],power);statusEl.textContent='HIT · '+sandboxSpells[sandboxSpell]+' · '+(node.userData.boss?'ANCIENT GUARDIAN':'MONSTER');return}
  }
  const hit=sandboxRaycaster.intersectObjects(liveProps,false)[0];
  if(hit){applySandboxSpell(hit.object,sandboxSpells[sandboxSpell],power);return}
@@ -211,7 +223,7 @@ function updateEnemies(dt){
  let alive=0;
  for(const enemy of enemies){const d=enemy.userData;if(d.dead)continue;alive++;
   const dx=avatar.position.x-enemy.position.x,dz=avatar.position.z-enemy.position.z,dist=Math.hypot(dx,dz);
-  if(dist>(d.boss?2.2:1.45)){enemy.position.x+=dx/Math.max(dist,.001)*d.speed*dt*60;enemy.position.z+=dz/Math.max(dist,.001)*d.speed*dt*60;enemy.rotation.y=Math.atan2(dx,dz)}
+  if(d.freezeUntil&&performance.now()<d.freezeUntil)continue;if(d.slowUntil&&performance.now()<d.slowUntil){}else if(dist>(d.boss?2.2:1.45)){enemy.position.x+=dx/Math.max(dist,.001)*d.speed*dt*60;enemy.position.z+=dz/Math.max(dist,.001)*d.speed*dt*60;enemy.rotation.y=Math.atan2(dx,dz)}if(d.knockback){enemy.position.add(d.knockback.clone().multiplyScalar(dt));d.knockback.multiplyScalar(.9);if(d.knockback.length()<.12)d.knockback=null}if(d.burnUntil&&performance.now()<d.burnUntil&&Math.random()<dt*3)damageEnemy(enemy,1.2);
   else if(performance.now()-d.attack>(d.boss?850:1100)){d.attack=performance.now();if(aura.material.opacity<.25){playerHp=Math.max(0,playerHp-(d.boss?12:5));document.querySelector('#playerHp').textContent=playerHp;if(playerHp===0){statusEl.textContent='You were overwhelmed. Recovering...';playerHp=100;document.querySelector('#playerHp').textContent=playerHp}}}
  }
  enemyCountEl.textContent=alive;
