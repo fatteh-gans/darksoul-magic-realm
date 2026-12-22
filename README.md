@@ -114,3 +114,14 @@ Controls: WASD / arrow keys or touch pad to move, tap CAST or the world to use t
 - Existing desktop keyboard, mobile movement pad, tap casting, spellbook and optional webcam gesture controls remain available.
 
 This remains a browser prototype using procedural geometry and lightweight status-effect approximations. It does not yet include network multiplayer, skeletal character animation, fully simulated fluids/fire propagation, destructible building meshes, or a complete hand-gesture animation rig.
+
+## Mobile and progression completion pass
+
+- Added a dedicated on-screen INTERACT control so the village quest can be played without a physical keyboard.
+- CAST now aims through the screen center, matching the current camera view rather than automatically selecting the nearest practice prop.
+- Save data now includes player position, HP, mana, and quest milestones in addition to level, XP, wave, and kills.
+- Added periodic five-second autosaves while the realm is active.
+- Insufficient mana now produces a clear status message instead of silently doing nothing.
+- Player recovery after being overwhelmed returns the character to the village area.
+
+The project is still a single-player browser prototype. The world uses procedural geometry, lightweight enemy AI and simplified spell physics. Multiplayer, skeletal animation, full fluid/fire simulation, and true destructible architecture remain outside this build.
