@@ -25,6 +25,7 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { analyzeHands } from './src/gesture-engine.js';
+import { buildRealmEnvironment } from './src/world-environment.js';
 
 let started=false;
 const realmOverlay=document.querySelector('#overlay');
@@ -50,6 +51,7 @@ const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,650);came
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9efff,0x536b42,2.15));
 const key=new THREE.DirectionalLight(0xffe1ad,3.1);key.position.set(-45,75,35);key.castShadow=true;scene.add(key);
+buildRealmEnvironment(THREE,scene);
 // Procedural open world: rolling terrain, forest, river, roads and landmarks.
 const terrainGeo=new THREE.PlaneGeometry(520,520,180,180);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
