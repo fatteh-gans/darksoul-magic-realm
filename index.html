@@ -82,6 +82,42 @@ const flowerGeo=new THREE.SphereGeometry(.11,6,5),flowerMats=[0xf4d7e7,0xffdf79,
 for(let i=0;i<170;i++){const x=(rand()-.5)*430,z=(rand()-.5)*430;if(Math.abs(x)<12&&Math.abs(z)<12)continue;const f=new THREE.Mesh(flowerGeo,flowerMats[i%3]);f.position.set(x,Math.sin(x*.018)*2.4+Math.cos(z*.021)*2.1+.22,z);scene.add(f)}
 const hillMat=new THREE.MeshStandardMaterial({color:0x71966b,roughness:1});
 for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=205+rand()*28,h=18+rand()*28;const hill=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),hillMat);hill.scale.set(35+rand()*28,h,25+rand()*24);hill.position.set(Math.cos(a)*r,h-7,Math.sin(a)*r);scene.add(hill)}
+
+// Small Magic-inspired meadow landmarks: windmill, lake-side cottage and ruined abbey.
+// Every masonry/timber segment is an individual target, so spells can dismantle structures piece by piece.
+const timber=new THREE.MeshStandardMaterial({color:0x765039,roughness:.95});
+const plaster=new THREE.MeshStandardMaterial({color:0xc6b58e,roughness:1});
+const roofTile=new THREE.MeshStandardMaterial({color:0x75453d,roughness:1});
+const meadowHeight=(x,z)=>Math.sin(x*.018)*2.4+Math.cos(z*.021)*2.1+Math.sin((x+z)*.035)*.9;
+function addCottage(x,z){
+ const y=meadowHeight(x,z);
+ box(x,y+2,z,7,4,6,plaster);
+ box(x,y+4.7,z,8,1.3,7,roofTile);
+ box(x-2.1,y+1.2,z-3.08,.8,2.4,.16,timber);
+ box(x+2.1,y+1.2,z-3.08,.8,2.4,.16,timber);
+}
+addCottage(-86,28);
+// Windmill tower and four separate blades.
+const millX=-112,millZ=-62,millY=meadowHeight(millX,millZ);
+const millBase=box(millX,millY+5,millZ,7,10,7,plaster);
+const millCap=box(millX,millY+10.3,millZ,8,1.2,8,roofTile);
+const millBlades=new THREE.Group();millBlades.position.set(millX,millY+10,millZ-4.2);
+for(let i=0;i<4;i++){const blade=new THREE.Mesh(new THREE.BoxGeometry(.8,7,.28),timber);blade.position.y=3.8;blade.rotation.z=i*Math.PI/2;blade.castShadow=true;millBlades.add(blade)}
+scene.add(millBlades);
+// Lake with a shallow bank and a visible reflective surface.
+const lakeBank=new THREE.Mesh(new THREE.CircleGeometry(22,48),new THREE.MeshStandardMaterial({color:0x8b9a68,roughness:1}));
+lakeBank.rotation.x=-Math.PI/2;lakeBank.position.set(102,meadowHeight(102,86)-.12,86);scene.add(lakeBank);
+const lake=new THREE.Mesh(new THREE.CircleGeometry(18,48),new THREE.MeshStandardMaterial({color:0x4bacc5,metalness:.18,roughness:.2,transparent:true,opacity:.88}));
+lake.rotation.x=-Math.PI/2;lake.position.set(102,meadowHeight(102,86)-.06,86);scene.add(lake);
+// Ruined abbey: broken walls, pillars and roof fragments.
+const abbeyX=-150,abbeyZ=72,abbeyY=meadowHeight(abbeyX,abbeyZ);
+for(let i=0;i<7;i++){
+ const a=i/7*Math.PI*2,x=abbeyX+Math.cos(a)*10,z=abbeyZ+Math.sin(a)*10;
+ box(x,abbeyY+2.2,z,3.5,4.4,.9,stone);
+ if(i%2===0){const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.65,.8,5,8),stone);pillar.position.set(x+2,abbeyY+2.5,z+1.5);pillar.castShadow=true;scene.add(pillar)}
+}
+for(let i=0;i<5;i++)box(abbeyX-6+i*3,abbeyY+5.2,abbeyZ-10,2.8,.6,1.2,roofTile);
+
 // Ancient castle landmark in the eastern highlands.
 const stone=new THREE.MeshStandardMaterial({color:0x777487,roughness:.9}),darkStone=new THREE.MeshStandardMaterial({color:0x393448});
 const destructibles=[];function box(x,y,z,sx,sy,sz,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={hp:180,maxHp:180};destructibles.push(m);scene.add(m);return m}
@@ -336,7 +372,7 @@ for(let i=0;i<5;i++){const light=new THREE.PointLight(0x9c62ff,2.2,13);light.pos
 dungeonGroup.position.set(-52,-100,42);scene.add(dungeonGroup);
 function enterDungeon(){insideDungeon=!insideDungeon;if(insideDungeon){avatar.position.set(-52,-99,52);statusEl.textContent='DUNGEON · THE HOLLOW SANCTUM';for(let i=0;i<4;i++)spawnEnemy(-58+i*4,35,i===3)}else{avatar.position.set(-52,0,34);statusEl.textContent='Returned to the meadow.'}saveProgress()}
 
-function animate(){requestAnimationFrame(animate);const now=performance.now(),dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;updateMovement(dt);updateEnemies(dt);const t=now*.001;avatar.position.y=(insideDungeon?-100:(Math.sin(avatar.position.x*.018)*2.4+Math.cos(avatar.position.z*.021)*2.1+Math.sin((avatar.position.x+avatar.position.z)*.035)*.9))+Math.sin(t*2)*.025;aura.rotation.y+=.012;castingArm.rotation.x=Math.sin(t*4)*.035+wandKick*.7;castingArm.rotation.z=-.08-wandKick*.35;staff.rotation.x=.18+wandKick;staff.rotation.z=-.22-wandKick*.65;shrine.rotation.y+=dt*.35;shrine.position.y=2+Math.sin(t*1.8)*.25;aura.scale.setScalar(1+Math.sin(t*3)*.05);for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.position.add(p.userData.velocity);p.userData.life--;if(Math.random()>.45)spawnParticle(p.position,p.userData.color);let hit=false;
+function animate(){requestAnimationFrame(animate);const now=performance.now(),dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;updateMovement(dt);updateEnemies(dt);const t=now*.001;avatar.position.y=(insideDungeon?-100:(Math.sin(avatar.position.x*.018)*2.4+Math.cos(avatar.position.z*.021)*2.1+Math.sin((avatar.position.x+avatar.position.z)*.035)*.9))+Math.sin(t*2)*.025;aura.rotation.y+=.012;castingArm.rotation.x=Math.sin(t*4)*.035+wandKick*.7;castingArm.rotation.z=-.08-wandKick*.35;staff.rotation.x=.18+wandKick;staff.rotation.z=-.22-wandKick*.65;millBlades.rotation.z+=dt*1.05;shrine.rotation.y+=dt*.35;shrine.position.y=2+Math.sin(t*1.8)*.25;aura.scale.setScalar(1+Math.sin(t*3)*.05);for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.position.add(p.userData.velocity);p.userData.life--;if(Math.random()>.45)spawnParticle(p.position,p.userData.color);let hit=false;
  for(const enemy of enemies){if(enemy.userData.dead)continue;if(p.position.distanceTo(new THREE.Vector3(enemy.position.x,enemy.position.y+(enemy.userData.boss?1.45:.85),enemy.position.z))<(enemy.userData.boss?1.7:.9)){damageEnemy(enemy,p.userData.damage*p.userData.power);hit=true;break}}
  if(p.userData.life<=0||hit){scene.remove(p);projectiles.splice(i,1)}}for(const prop of props){const d=prop.userData;if(d.dead)continue;if(!d.paused&&!d.frozen){prop.position.add(d.velocity.clone().multiplyScalar(dt));d.velocity.multiplyScalar(.94);if(prop.position.y>d.baseY){prop.position.y=Math.max(d.baseY,prop.position.y-.12);}if(prop.position.y<d.baseY){prop.position.y=Math.min(d.baseY,prop.position.y+.08);}}if(d.burn&&d.burn>now&&Math.random()>.7)spawnParticle(prop.position,0xff632b);if(d.frozen&&Math.random()>.94)spawnParticle(prop.position,0x8deaff);if(d.burn&&d.burn>now&&Math.random()>.94){d.hp-=.12;if(d.hp<=0&&!d.dead){d.dead=true;scene.remove(prop);statusEl.textContent='Object burned away'}}if(d.frozen&&d.freezeUntil&&now>d.freezeUntil){d.frozen=false;prop.material=propMats[d.kind]||propMats.wood;d.freezeUntil=0}}
 for(let i=spellEffects.length-1;i>=0;i--){const fx=spellEffects[i];fx.life-=dt*1000;if(fx.velocity){fx.object.position.addScaledVector(fx.velocity,dt);fx.velocity.y-=9.8*dt;fx.object.rotation.x+=fx.spin.x*dt;fx.object.rotation.y+=fx.spin.y*dt;if(fx.object.position.y<.15&&fx.object.position.y>-80){fx.object.position.y=.15;fx.velocity.y*=-.32;fx.velocity.x*=.7;fx.velocity.z*=.7}}if(fx.expand){fx.object.scale.multiplyScalar(1+dt*5);fx.object.material.opacity=Math.max(0,fx.life/650*.35)}if(fx.life<=0){scene.remove(fx.object);spellEffects.splice(i,1)}}
