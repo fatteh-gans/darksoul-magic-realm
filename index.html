@@ -52,7 +52,7 @@ const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.05,650);came
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9efff,0x536b42,2.15));
 const key=new THREE.DirectionalLight(0xffe1ad,3.1);key.position.set(-45,75,35);key.castShadow=true;scene.add(key);
-buildRealmEnvironment(THREE,scene);
+// Environment construction is deferred until the destructible registry exists.
 // Procedural open world: rolling terrain, forest, river, roads and landmarks.
 const terrainGeo=new THREE.PlaneGeometry(520,520,180,180);terrainGeo.rotateX(-Math.PI/2);
 const pos=terrainGeo.attributes.position;
@@ -88,7 +88,7 @@ for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=205+rand()*28,h=18+rand()*28;cons
 
 // Ancient castle landmark in the eastern highlands.
 const stone=new THREE.MeshStandardMaterial({color:0x777487,roughness:.9}),darkStone=new THREE.MeshStandardMaterial({color:0x393448});
-const destructibles=[];function markDestructible(mesh,hp=180){mesh.userData={...mesh.userData,hp,maxHp:hp,destructible:true};destructibles.push(mesh);return mesh}function box(x,y,z,sx,sy,sz,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;markDestructible(m);scene.add(m);return m}
+const destructibles=[];function markDestructible(mesh,hp=180){mesh.userData={...mesh.userData,hp,maxHp:hp,destructible:true};if(!destructibles.includes(mesh))destructibles.push(mesh);return mesh}buildRealmEnvironment(THREE,scene,markDestructible);function box(x,y,z,sx,sy,sz,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;markDestructible(m);scene.add(m);return m}
 // Small Magic-inspired meadow landmarks: windmill, lake-side cottage and ruined abbey.
 // Every masonry/timber segment is an individual target, so spells can dismantle structures piece by piece.
 const timber=new THREE.MeshStandardMaterial({color:0x765039,roughness:.95});
