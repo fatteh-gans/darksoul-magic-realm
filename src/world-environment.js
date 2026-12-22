@@ -53,7 +53,7 @@ export function buildRealmEnvironment(THREE, scene) {
   // Tree species variation: clustered crowns and autumn accents.
   const trunks=[mat(0x60432f),mat(0x76543a),mat(0x4b3b32)];
   const crowns=[0x285b3b,0x39774a,0x63894a,0x8b7848,0x315c56].map(c=>mat(c,.98));
-  for(let i=0;i<190;i++){
+  for(let i=0;i<95;i++){
     const x=(random()-.5)*430,z=(random()-.5)*430;
     if(Math.abs(x)<25&&Math.abs(z)<25)continue;
     const g=new THREE.Group(),h=2.5+random()*4,rad=1.5+random()*2.4;
@@ -72,8 +72,8 @@ export function buildRealmEnvironment(THREE, scene) {
   const beacon=new THREE.PointLight(0xffb967,2.4,24);beacon.position.set(0,4,0);ruin.add(beacon);
   const flame=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshBasicMaterial({color:0xffc06a}));flame.position.copy(beacon.position);ruin.add(flame);
   // Warm lanterns along a winding trail.
-  for(let i=0;i<18;i++){
-    const t=i/17,x=-100+t*220,z=34+Math.sin(t*Math.PI*2)*23;
+  for(let i=0;i<8;i++){
+    const t=i/7,x=-100+t*220,z=34+Math.sin(t*Math.PI*2)*23;
     const post=new THREE.Group();post.position.set(x,0,z);scene.add(post);
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,3.4,7),wood);pole.position.y=1.7;pole.castShadow=true;post.add(pole);
     addBox(post,0,3.35,0,.75,.72,.75,darkWood);
