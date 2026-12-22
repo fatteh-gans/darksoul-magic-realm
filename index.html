@@ -238,7 +238,7 @@ function updateMovement(dt){
  if(x||z){const len=Math.hypot(x,z);avatar.position.x+=x/len*speed;avatar.position.z+=z/len*speed;avatar.position.x=THREE.MathUtils.clamp(avatar.position.x,-245,245);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z,-245,245);camera.position.x=avatar.position.x;camera.position.z=avatar.position.z+13;camera.lookAt(avatar.position.x,1,avatar.position.z)}
 }
 for(let i=0;i<5;i++){const a=i/5*Math.PI*2;spawnEnemy(Math.cos(a)*24,Math.sin(a)*24)}
-let lastFrame=performance.now();
+let lastFrame=performance.now();\nsetInterval(()=>{if(started)saveProgress()},5000);
 let started=false;document.querySelector('#startBtn').onclick=()=>{started=true;document.querySelector('#overlay').style.display='none'};
 document.querySelector('#cameraBtn').onclick=async()=>{try{const video=document.querySelector('#camera');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});video.srcObject=stream;await video.play();video.style.display='block';await loadHands();handMode=true;statusEl.textContent='Hand tracking active. Show your hand to the camera.';document.querySelector('#cameraBtn').textContent='Hand Tracking Active'}catch(e){statusEl.textContent='Camera unavailable: '+e.message}};
 let handLandmarker=null;
