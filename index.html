@@ -166,10 +166,12 @@ function applySandboxSpell(target,spell,power=1){
  const d=target.userData;
  if(spell==='FIRE'){d.burn=performance.now()+3500;target.material= new THREE.MeshStandardMaterial({color:0xff6b2e,emissive:0xb52a08,emissiveIntensity:1.2});d.hp-=45*power}
  if(spell==='FROST'){d.frozen=true;d.freezeUntil=performance.now()+6000;target.material=propMats.ice;d.velocity.set(0,0,0)}
- if(spell==='WIND'){const away=target.position.clone().sub(avatar.position).setY(0).normalize();d.velocity.add(away.multiplyScalar(8*power));d.hp-=8}\n if(spell==='GRAVITY'){const toward=avatar.position.clone().sub(target.position).setY(0).normalize();d.velocity.add(toward.multiplyScalar(7*power))}
+ if(spell==='WIND'){const away=target.position.clone().sub(avatar.position).setY(0).normalize();d.velocity.add(away.multiplyScalar(8*power));d.hp-=8}
+ if(spell==='GRAVITY'){const toward=avatar.position.clone().sub(target.position).setY(0).normalize();d.velocity.add(toward.multiplyScalar(7*power))}
  if(spell==='GRAVITY'){const toward=avatar.position.clone().sub(target.position).normalize();d.velocity.add(toward.multiplyScalar(7*power))}
  if(spell==='TIME'){d.paused=!d.paused;target.material=d.paused?new THREE.MeshStandardMaterial({color:0xbba6ff,emissive:0x6544bb,emissiveIntensity:.8}):propMats[d.kind]||propMats.wood}
- if(spell==='CLEAVE'){d.hp-=100*power;target.scale.multiplyScalar(.82)}\n if(spell==='TIME'){d.paused=!d.paused;target.material=d.paused?new THREE.MeshStandardMaterial({color:0xbba6ff,emissive:0x6544bb}):(propMats[d.kind]||propMats.wood)}
+ if(spell==='CLEAVE'){d.hp-=100*power;target.scale.multiplyScalar(.82)}
+ if(spell==='TIME'){d.paused=!d.paused;target.material=d.paused?new THREE.MeshStandardMaterial({color:0xbba6ff,emissive:0x6544bb}):(propMats[d.kind]||propMats.wood)}
  if(spell==='GROWTH'){
   const sprout=new THREE.Group(),stem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.15,1.7,7),propMats.plant),leaf=new THREE.Mesh(new THREE.SphereGeometry(.55,8,7),propMats.plant);stem.position.y=.85;leaf.position.y=1.8;sprout.add(stem,leaf);sprout.position.set(target.position.x,0,target.position.z);scene.add(sprout);spellEffects.push({object:sprout,life:6000});
  }
@@ -209,7 +211,8 @@ function castAtScreen(x,y,power=1){
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
 renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;if(e.button===2){e.preventDefault();castAtScreen(e.clientX,e.clientY,1.35);return}castAtScreen(e.clientX,e.clientY,1)});
 document.querySelector('#spellBtn').onclick=()=>{element=(element+1)%4;elementEl.textContent=elementNames[element]};
-document.querySelector('#castBtn').onclick=()=>castAtScreen(innerWidth/2,innerHeight/2,1.25);\ndocument.querySelector('#interactBtn').onclick=()=>interactWorld();
+document.querySelector('#castBtn').onclick=()=>castAtScreen(innerWidth/2,innerHeight/2,1.25);
+document.querySelector('#interactBtn').onclick=()=>interactWorld();
 const pressed=new Set();
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){pressed.add(k);e.preventDefault()}});
 addEventListener('keyup',e=>pressed.delete(e.key.toLowerCase()));
@@ -238,7 +241,8 @@ function updateMovement(dt){
  if(x||z){const len=Math.hypot(x,z);avatar.position.x+=x/len*speed;avatar.position.z+=z/len*speed;avatar.position.x=THREE.MathUtils.clamp(avatar.position.x,-245,245);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z,-245,245);camera.position.x=avatar.position.x;camera.position.z=avatar.position.z+13;camera.lookAt(avatar.position.x,1,avatar.position.z)}
 }
 for(let i=0;i<5;i++){const a=i/5*Math.PI*2;spawnEnemy(Math.cos(a)*24,Math.sin(a)*24)}
-let lastFrame=performance.now();\nsetInterval(()=>{if(started)saveProgress()},5000);
+let lastFrame=performance.now();
+setInterval(()=>{if(started)saveProgress()},5000);
 let started=false;document.querySelector('#startBtn').onclick=()=>{started=true;document.querySelector('#overlay').style.display='none'};
 document.querySelector('#cameraBtn').onclick=async()=>{try{const video=document.querySelector('#camera');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:640,height:480},audio:false});video.srcObject=stream;await video.play();video.style.display='block';await loadHands();handMode=true;statusEl.textContent='Hand tracking active. Show your hand to the camera.';document.querySelector('#cameraBtn').textContent='Hand Tracking Active'}catch(e){statusEl.textContent='Camera unavailable: '+e.message}};
 let handLandmarker=null;
