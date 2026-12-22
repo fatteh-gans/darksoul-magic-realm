@@ -1,6 +1,6 @@
 // DarkSoul Realm environment pass: layered silhouettes, handcrafted architecture,
 // varied foliage, rock formations and warm practical lights. No external asset dependency.
-export function buildRealmEnvironment(THREE, scene) {
+export function buildRealmEnvironment(THREE, scene, registerDestructible = () => {}) {
   let seed = 90421;
   const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   const mat = (color, roughness=1, extra={}) => new THREE.MeshStandardMaterial({color, roughness, ...extra});
@@ -39,8 +39,8 @@ export function buildRealmEnvironment(THREE, scene) {
   addBox(keep,0,3,-17,11,6,2,darkWood);
   for(const x of [-17,-8,0,8,17]) addBox(keep,x,11.2,-16,2.2,2.2,2.2,stone[2]);
   for(const x of [-17,17]) for(const z of [-14,14]){
-    const tower=new THREE.Mesh(new THREE.CylinderGeometry(3.8,4.4,19,10),stone[0]);tower.position.set(x,9.5,z);tower.castShadow=true;keep.add(tower);
-    const cap=new THREE.Mesh(new THREE.ConeGeometry(5,7,10),roof[1]);cap.position.set(x,22.2,z);cap.castShadow=true;keep.add(cap);
+    const tower=new THREE.Mesh(new THREE.CylinderGeometry(3.8,4.4,19,10),stone[0]);tower.position.set(x,9.5,z);tower.castShadow=true;registerDestructible(tower,260);keep.add(tower);
+    const cap=new THREE.Mesh(new THREE.ConeGeometry(5,7,10),roof[1]);cap.position.set(x,22.2,z);cap.castShadow=true;registerDestructible(cap,125);keep.add(cap);
     for(let j=0;j<4;j++){const slit=addBox(keep,x+Math.cos(j*Math.PI/2)*3.3,10,z+Math.sin(j*Math.PI/2)*3.3,.25,2,.25,darkWood);}
   }
   for(let i=0;i<22;i++){const x=-18+i*1.7;addBox(keep,x,11.5,-16,.85,1.5,.9,stone[2]);}
@@ -66,7 +66,7 @@ export function buildRealmEnvironment(THREE, scene) {
   const ruin=new THREE.Group();ruin.position.set(-186,0,-148);scene.add(ruin);
   for(let i=0;i<7;i++){
     const angle=i/7*Math.PI*2,x=Math.cos(angle)*9,z=Math.sin(angle)*9;
-    const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.05,3+random()*5,8),stone[i%4]);pillar.position.set(x,2.5,z);pillar.castShadow=true;ruin.add(pillar);
+    const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.05,3+random()*5,8),stone[i%4]);pillar.position.set(x,2.5,z);pillar.castShadow=true;registerDestructible(pillar,145);ruin.add(pillar);
     if(i%2===0)addBox(ruin,x*.5,5,z*.5,5,.8,.9,stone[(i+1)%4]);
   }
   const beacon=new THREE.PointLight(0xffb967,2.4,24);beacon.position.set(0,4,0);ruin.add(beacon);
