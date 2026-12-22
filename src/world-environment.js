@@ -9,7 +9,7 @@ export function buildRealmEnvironment(THREE, scene, registerDestructible = () =>
   const roof=[0x713f38,0x4e4b61,0x6b5540].map(c=>mat(c,.92));
   const gold=mat(0xf1bd68,.4,{emissive:0x8d4d17,emissiveIntensity:.35});
   const glass=mat(0x83c9df,.2,{emissive:0x245d77,emissiveIntensity:.5});
-  const addBox=(group,x,y,z,w,h,d,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;group.add(o);return o};
+  const addBox=(group,x,y,z,w,h,d,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;registerDestructible(o,Math.max(70,Math.round(w*h*d*1.8)));group.add(o);return o};
   const addHouse=(x,z,scale=1,variant=0)=>{
     const g=new THREE.Group(),wall=plaster[variant%plaster.length],top=roof[variant%roof.length];
     addBox(g,0,2*scale,0,7*scale,4*scale,6*scale,wall);
