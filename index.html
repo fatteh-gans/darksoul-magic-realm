@@ -83,6 +83,9 @@ for(let i=0;i<170;i++){const x=(rand()-.5)*430,z=(rand()-.5)*430;if(Math.abs(x)<
 const hillMat=new THREE.MeshStandardMaterial({color:0x71966b,roughness:1});
 for(let i=0;i<18;i++){const a=i/18*Math.PI*2,r=205+rand()*28,h=18+rand()*28;const hill=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),hillMat);hill.scale.set(35+rand()*28,h,25+rand()*24);hill.position.set(Math.cos(a)*r,h-7,Math.sin(a)*r);scene.add(hill)}
 
+// Ancient castle landmark in the eastern highlands.
+const stone=new THREE.MeshStandardMaterial({color:0x777487,roughness:.9}),darkStone=new THREE.MeshStandardMaterial({color:0x393448});
+const destructibles=[];function box(x,y,z,sx,sy,sz,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={hp:180,maxHp:180};destructibles.push(m);scene.add(m);return m}
 // Small Magic-inspired meadow landmarks: windmill, lake-side cottage and ruined abbey.
 // Every masonry/timber segment is an individual target, so spells can dismantle structures piece by piece.
 const timber=new THREE.MeshStandardMaterial({color:0x765039,roughness:.95});
@@ -118,9 +121,7 @@ for(let i=0;i<7;i++){
 }
 for(let i=0;i<5;i++)box(abbeyX-6+i*3,abbeyY+5.2,abbeyZ-10,2.8,.6,1.2,roofTile);
 
-// Ancient castle landmark in the eastern highlands.
-const stone=new THREE.MeshStandardMaterial({color:0x777487,roughness:.9}),darkStone=new THREE.MeshStandardMaterial({color:0x393448});
-const destructibles=[];function box(x,y,z,sx,sy,sz,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;m.userData={hp:180,maxHp:180};destructibles.push(m);scene.add(m);return m}
+
 box(72,3,-68,30,6,24,stone);box(72,7,-68,20,2,18,darkStone);
 for(const [x,z] of [[60,-58],[84,-58],[60,-78],[84,-78]]){const tower=new THREE.Mesh(new THREE.CylinderGeometry(3.2,3.8,17,8),stone);tower.position.set(x,8.5,z);tower.castShadow=true;scene.add(tower);const roof=new THREE.Mesh(new THREE.ConeGeometry(4.2,7,8),darkStone);roof.position.set(x,20,z);scene.add(roof)}
 const gate=box(72,3,-55,8,6,1,darkStone);gate.position.z=-55;
