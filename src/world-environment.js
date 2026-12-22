@@ -13,7 +13,8 @@ export function buildRealmEnvironment(THREE, scene, registerDestructible = () =>
   const addHouse=(x,z,scale=1,variant=0)=>{
     const g=new THREE.Group(),wall=plaster[variant%plaster.length],top=roof[variant%roof.length];
     addBox(g,0,2*scale,0,7*scale,4*scale,6*scale,wall);
-    const r=new THREE.Mesh(new THREE.ConeGeometry(5.3*scale,3.4*scale,4),top);r.position.y=5.55*scale;r.rotation.y=Math.PI/4; r.castShadow=true;g.add(r);
+    const r1=new THREE.Mesh(new THREE.BoxGeometry(7.7*scale,.24*scale,4.8*scale),top),r2=r1.clone();r1.position.set(-1.85*scale,5.05*scale,0);r2.position.set(1.85*scale,5.05*scale,0);r1.rotation.z=-.48;r2.rotation.z=.48;r1.castShadow=r2.castShadow=true;registerDestructible(r1,150);registerDestructible(r2,150);g.add(r1,r2);
+    const gable=new THREE.Mesh(new THREE.ConeGeometry(3.9*scale,2.55*scale,3),top);gable.position.set(0,5.15*scale,-3.02*scale);gable.rotation.y=Math.PI/2;gable.castShadow=true;registerDestructible(gable,110);g.add(gable);
     addBox(g,0,1.25*scale,-3.06*scale,1.15*scale,2.5*scale,.12*scale,darkWood);
     for(const side of [-1,1]) {
       addBox(g,side*2.1*scale,2.65*scale,-3.08*scale,1.05*scale,1.1*scale,.15*scale,wood);
@@ -58,8 +59,10 @@ export function buildRealmEnvironment(THREE, scene, registerDestructible = () =>
     if(Math.abs(x)<25&&Math.abs(z)<25)continue;
     const g=new THREE.Group(),h=2.5+random()*4,rad=1.5+random()*2.4;
     const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.35,h,7),trunks[i%3]);trunk.position.y=h/2;trunk.castShadow=true;g.add(trunk);
-    const crownCount=2+Math.floor(random()*3);
-    for(let k=0;k<crownCount;k++){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(rad*(.65+random()*.45),1),crowns[Math.floor(random()*crowns.length)]);crown.position.set((random()-.5)*rad,h*.65+k*.85,(random()-.5)*rad);crown.scale.y=.8+random()*.6;crown.castShadow=true;g.add(crown)}
+    const crownCount=3+Math.floor(random()*3);
+    for(let k=0;k<crownCount;k++){const a=k*2.4+random()*.3,by=h*(.48+random()*.3),len=1.1+random()*1.2;
+      const branch=new THREE.Mesh(new THREE.CylinderGeometry(.055,.12,len,6),trunks[i%3]);branch.position.set(Math.cos(a)*len*.3,by+len*.25,Math.sin(a)*len*.3);branch.rotation.z=Math.cos(a)*-.65;branch.rotation.x=Math.sin(a)*.65;branch.castShadow=true;g.add(branch);
+      const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(rad*(.58+random()*.48),1),crowns[Math.floor(random()*crowns.length)]);crown.position.set(Math.cos(a)*len*.58,by+len*.5,Math.sin(a)*len*.58);crown.scale.set(1,.78+random()*.55,1);crown.castShadow=true;g.add(crown)}
     g.position.set(x,Math.sin(x*.018)*2.4+Math.cos(z*.021)*2.1,z);g.rotation.y=random()*6.28;scene.add(g);
   }
   // Ruined watchtower and broken stone arches.
