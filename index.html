@@ -92,6 +92,7 @@ const shrine=new THREE.Mesh(new THREE.TorusKnotGeometry(1.2,.22,80,12),new THREE
 shrine.position.set(-24,2,-34);scene.add(shrine);
 let questStarted=false,questDone=false,shrineAwakened=false;
 function interactWorld(){
+ if(insideDungeon){enterDungeon();return}
  const dist=avatar.position.distanceTo(guide.position);
  if(dist<7){
   if(!questStarted){questStarted=true;statusEl.textContent='GUIDE: Find the glowing shrine beyond the river, then return here.';saveProgress()}
@@ -139,7 +140,7 @@ function spawnEnemy(x,z,boss=false){
  for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(boss?.16:.09,8,8),eyeMat);eye.position.set(side*(boss?.38:.2),boss?1.65:1.02,boss?.98:.48);g.add(eye)}
  const barWidth=boss?2.8:1.05;
  const bar=new THREE.Mesh(new THREE.BoxGeometry(barWidth,.12,.07),new THREE.MeshBasicMaterial({color:boss?0xffb347:0x39e68c}));bar.position.set(0,boss?3.05:1.65,.02);g.add(bar);
- g.position.set(x,0,z);g.userData={hp:boss?420:60,maxHp:boss?420:60,speed:boss?.007:.012+Math.random()*.008,attack:0,core,bar,barWidth,dead:false,boss};
+ g.position.set(x,insideDungeon?-100:0,z);g.userData={hp:boss?420:60,maxHp:boss?420:60,speed:boss?.007:.012+Math.random()*.008,attack:0,core,bar,barWidth,dead:false,boss};
  scene.add(g);enemies.push(g);
 }
 function spawnWave(){
@@ -317,7 +318,7 @@ dungeonGroup.position.set(-52,-100,42);scene.add(dungeonGroup);let insideDungeon
 function enterDungeon(){insideDungeon=!insideDungeon;if(insideDungeon){avatar.position.set(-52,-99,52);statusEl.textContent='DUNGEON · THE HOLLOW SANCTUM';for(let i=0;i<4;i++)spawnEnemy(-58+i*4,35,i===3)}else{avatar.position.set(-52,0,34);statusEl.textContent='Returned to the meadow.'}saveProgress()}
 
 function animate(){requestAnimationFrame(animate);const now=performance.now(),dt=Math.min((now-lastFrame)/1000,.05);lastFrame=now;updateMovement(dt);updateEnemies(dt);const t=now*.001;avatar.position.y=Math.sin(t*2)*.06;aura.rotation.y+=.012;castingArm.rotation.x=Math.sin(t*4)*.035+wandKick*.7;castingArm.rotation.z=-.08-wandKick*.35;staff.rotation.x=.18+wandKick;staff.rotation.z=-.22-wandKick*.65;shrine.rotation.y+=dt*.35;shrine.position.y=2+Math.sin(t*1.8)*.25;aura.scale.setScalar(1+Math.sin(t*3)*.05);for(let i=projectiles.length-1;i>=0;i--){const p=projectiles[i];p.position.add(p.userData.velocity);p.userData.life--;if(Math.random()>.45)spawnParticle(p.position,p.userData.color);let hit=false;
- for(const enemy of enemies){if(enemy.userData.dead)continue;if(p.position.distanceTo(new THREE.Vector3(enemy.position.x,enemy.userData.boss?1.45:.85,enemy.position.z))<(enemy.userData.boss?1.7:.9)){damageEnemy(enemy,p.userData.damage*p.userData.power);hit=true;break}}
+ for(const enemy of enemies){if(enemy.userData.dead)continue;if(p.position.distanceTo(new THREE.Vector3(enemy.position.x,enemy.position.y+(enemy.userData.boss?1.45:.85),enemy.position.z))<(enemy.userData.boss?1.7:.9)){damageEnemy(enemy,p.userData.damage*p.userData.power);hit=true;break}}
  if(p.userData.life<=0||hit){scene.remove(p);projectiles.splice(i,1)}}for(const prop of props){const d=prop.userData;if(d.dead)continue;if(!d.paused&&!d.frozen){prop.position.add(d.velocity.clone().multiplyScalar(dt));d.velocity.multiplyScalar(.94);if(prop.position.y>d.baseY){prop.position.y=Math.max(d.baseY,prop.position.y-.12);}if(prop.position.y<d.baseY){prop.position.y=Math.min(d.baseY,prop.position.y+.08);}}if(d.burn&&d.burn>now&&Math.random()>.7)spawnParticle(prop.position,0xff632b);if(d.frozen&&Math.random()>.94)spawnParticle(prop.position,0x8deaff);if(d.burn&&d.burn>now&&Math.random()>.94){d.hp-=.12;if(d.hp<=0&&!d.dead){d.dead=true;scene.remove(prop);statusEl.textContent='Object burned away'}}if(d.frozen&&d.freezeUntil&&now>d.freezeUntil){d.frozen=false;prop.material=propMats[d.kind]||propMats.wood;d.freezeUntil=0}}
 for(let i=spellEffects.length-1;i>=0;i--){const fx=spellEffects[i];fx.life-=dt*1000;if(fx.velocity){fx.object.position.addScaledVector(fx.velocity,dt);fx.velocity.y-=9.8*dt;fx.object.rotation.x+=fx.spin.x*dt;fx.object.rotation.y+=fx.spin.y*dt;if(fx.object.position.y<.15&&fx.object.position.y>-80){fx.object.position.y=.15;fx.velocity.y*=-.32;fx.velocity.x*=.7;fx.velocity.z*=.7}}if(fx.expand){fx.object.scale.multiplyScalar(1+dt*5);fx.object.material.opacity=Math.max(0,fx.life/650*.35)}if(fx.life<=0){scene.remove(fx.object);spellEffects.splice(i,1)}}
 for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.position.add(p.userData.v);p.userData.life--;p.scale.multiplyScalar(.97);if(p.userData.life<=0){scene.remove(p);particles.splice(i,1)}}if(handMode)trackHands();frameCount++;if(performance.now()-lastFps>1000){fpsEl.textContent=frameCount;frameCount=0;lastFps=performance.now()}renderer.render(scene,camera)}
